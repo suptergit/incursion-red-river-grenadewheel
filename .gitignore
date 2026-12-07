@@ -1,0 +1,10 @@
+# Local player preferences and game output
+settings.ini
+*.log
+*.sav
+*.dmp
+/Saved/
+/Test_C/Saved/
+
+# Packaged releases
+*.zip

@@ -1,4 +1,8 @@
+-- GrenadeWheel keeps the game’s normal draw, holster and throw behavior.
+-- It adds input handling, a choice after release, and a saved menu setting.
 local UEHelpers = require("UEHelpers")
+local scriptsDirectory = assert(debug.getinfo(1, "S").source:match("^@(.*[/\\])"))
+local gameplaySettings = dofile(scriptsDirectory .. "gameplay_settings.lua")
 
 local function asObject(value)
     local kind = type(value)
@@ -30,6 +34,8 @@ local function defaultObject(path)
     return StaticFindObject(path):GetCDO()
 end
 
+-- Rebuilding the context should wait for held keys to be released so a draw
+-- does not immediately trigger a second grenade selection.
 local inputOptions = {
     bIgnoreAllPressedKeysUntilRelease = true,
     bForceImmediately = true,
@@ -42,6 +48,8 @@ local pendingSwitch
 local pendingThrow
 local observedThrow
 local localThrowContext
+local previousEquipment
+local equipmentPawnAddress
 
 local function getAssets()
     if not assets then
@@ -73,6 +81,7 @@ local function clearWheel()
     active = nil
 end
 
+-- Read Enhanced Input’s effective bindings, including player remaps.
 local function getGrenadeKeys(action, playerInput)
     local keys = {}
     if not valid(action) then return keys end
@@ -89,6 +98,8 @@ local function getGrenadeKeys(action, playerInput)
     return keys
 end
 
+-- This higher-priority mapping exists only while a grenade is held. Remove
+-- it on exit so normal weapon, menu and camera input is restored.
 local function captureWheel(game, controller, playerInput)
     local subsystem = game.subsystems:GetLocalPlayerSubSystemFromPlayerController(
         controller, game.inputSubsystem)
@@ -135,6 +146,7 @@ local function captureWheel(game, controller, playerInput)
     subsystem:AddMappingContext(context, 100000, inputOptions)
 end
 
+-- Action instances retain their last trigger time. Count each trigger once.
 local function readWheel(playerInput)
     local instances = playerInput.ActionInstanceData
     local direction = 0
@@ -175,6 +187,7 @@ local function getInventory(game, pawn)
     if valid(inventory) then return inventory end
 end
 
+-- Copy the GUID out of the reflected struct before the inventory can change.
 local function copyItemId(item)
     local id = item.ItemUID
     return {A = id.A, B = id.B, C = id.C, D = id.D}
@@ -255,6 +268,46 @@ local function quickGrenades(inventory)
     return items
 end
 
+local function drawFromWeaponWheel(game, pawn, kind)
+    local equipment = asObject(game.inventory:GetEquipmentComponent(pawn))
+    if not equipment or equipment:IsSwapping() or equipment:IsHandsLocked() or isThrowing(game, pawn) then return end
+    local inventory = getInventory(game, pawn)
+    if not inventory then return end
+    for _, item in ipairs(quickGrenades(inventory)) do
+        if grenadeType(item) == kind then
+            game.useGadget:Execute(pawn, nil, item)
+            return
+        end
+    end
+end
+
+local updateWeaponWheel = dofile(scriptsDirectory .. "weapon_wheel.lua")(
+    asObject, defaultObject, gameplaySettings, getInventory, quickGrenades, grenadeType, drawFromWeaponWheel)
+
+local function finishReleasedThrow(ability, request)
+    -- Once the release has completed, let the native finish path hand off to the queued draw.
+    ExecuteInGameThreadAfterFrames(1, function()
+        if observedThrow == request and valid(ability) and ability:HasReleasedGrenade()
+            and ability:IsAbilityActive() then
+            ability:FinishAbility(true)
+        end
+    end)
+end
+
+-- Resolve the remembered equipment by GUID because the item may have moved
+-- to another slot while the player was holding grenades.
+local function previousEquipmentSlot(context)
+    if not previousEquipment or equipmentPawnAddress ~= context.pawnAddress then return end
+    local slots = context.equipment.LocEquipmentData
+    for index = 1, #slots do
+        local data = slots[index]
+        if data.Item and itemTag(data.Item) and sameItemId(data.Item.ItemUID, previousEquipment) then
+            local name = data.Slot.TagName:ToString()
+            if name ~= "None" then return name end
+        end
+    end
+end
+
 local function queueDirectDraw(ability, context, request, item)
     if request.grenadeSlot == "None" then return false end
 
@@ -268,18 +321,14 @@ local function queueDirectDraw(ability, context, request, item)
         return false
     end
 
-    -- Once the release has completed, let the native finish path hand off to the queued draw.
-    ExecuteInGameThreadAfterFrames(1, function()
-        if observedThrow == request and valid(ability) and ability:HasReleasedGrenade()
-            and ability:IsAbilityActive() then
-            ability:FinishAbility(true)
-        end
-    end)
+    finishReleasedThrow(ability, request)
     return true
 end
 
 local nextAfterThrow
 
+-- Snapshot the held grenade before release. A canceled throw must leave
+-- both the current grenade and the previous equipment alone.
 local function observeThrow(ability, context, heldItem)
     local address = ability:GetAddress()
     if not observedThrow or observedThrow.abilityAddress ~= address then
@@ -296,14 +345,22 @@ local function observeThrow(ability, context, heldItem)
     end
     if not observedThrow.released and ability:HasReleasedGrenade() then
         observedThrow.released = true
-        if not context.equipment:IsSwapQueued(false) then
+        if context.equipment:IsSwapQueued(false) then return end
+        local item
+        if gameplaySettings.shouldDrawNext() then
             local inventory = getInventory(context.game, context.pawn)
-            local item = inventory and nextAfterThrow(inventory, observedThrow)
-            if not item or queueDirectDraw(ability, context, observedThrow, item) then return end
+            item = inventory and nextAfterThrow(inventory, observedThrow)
+        end
+        local previousSlot = previousEquipmentSlot(context)
+        if not item then
+            if previousSlot and context.equipment:K2_RequestSwap({TagName = FName(previousSlot)}, true) >= 0 then
+                finishReleasedThrow(ability, observedThrow)
+            end
+        elseif not queueDirectDraw(ability, context, observedThrow, item) then
             pendingThrow = observedThrow
             pendingThrow.deadline = context.game.gameplay:GetRealTimeSeconds(context.pawn) + 10
             if ability.bReturnToPreviousSlot then
-                local previousSlot = context.equipment.PreviousSlot.TagName:ToString()
+                previousSlot = previousSlot or context.equipment.PreviousSlot.TagName:ToString()
                 pendingThrow.previousSlot = previousSlot
                 pendingThrow.ability = ability
                 ability.bReturnToPreviousSlot = false
@@ -312,6 +369,8 @@ local function observeThrow(ability, context, heldItem)
     end
 end
 
+-- Prefer the next distinct type in cycling order. Reuse the same stack
+-- only after its count changes, so the thrown item cannot be redrawn.
 nextAfterThrow = function(inventory, request)
     local after, first, same
     local items = quickGrenades(inventory)
@@ -342,6 +401,8 @@ local function clearThrowRequest()
     if request and valid(request.ability) then request.ability.bReturnToPreviousSlot = true end
 end
 
+-- Fallback when a draw cannot be queued during the throw. Wait for the
+-- equipment component and yield to any player-initiated swap.
 local function finishThrow(game, pawn, equipment, heldItem, ability)
     local request = pendingThrow
     if not request then return end
@@ -377,6 +438,7 @@ local function observeThrowCallback(parameter)
     end
 end
 
+-- Complete a manual switch only once the game has finished holstering.
 local function finishSwitch(game, pawn, equipment, heldItem)
     local request = pendingSwitch
     if not request then return end
@@ -406,6 +468,8 @@ local function finishSwitch(game, pawn, equipment, heldItem)
     end
 end
 
+-- Cycle unique types in stable order. Keep the current type in the list
+-- even when the item in hand is no longer listed in quick storage.
 local function switchGrenade(game, pawn, equipment, current, step)
     if pendingSwitch or equipment:IsSwapping() or equipment:IsSwapQueued(true)
         or equipment:IsHandsLocked() or isThrowing(game, pawn) then return end
@@ -452,6 +516,8 @@ local function clearPending()
     localThrowContext = nil
 end
 
+-- Run on the game thread. Suspend input capture in menus and reset
+-- equipment history when the controlled pawn changes.
 local function update()
     local viewport = UEHelpers.GetGameViewportClient()
     if not valid(viewport) then
@@ -461,6 +527,10 @@ local function update()
     end
     local game = getAssets()
     local controller = game.gameplay:GetPlayerController(viewport, 0)
+    if valid(controller) then
+        local wheelPawn = asObject(controller:K2_GetPawn())
+        if wheelPawn then updateWeaponWheel(game, wheelPawn) end
+    end
     if not valid(controller) or controller.bShowMouseCursor or game.gameplay:IsGamePaused(viewport) then
         clearPending()
         clearWheel()
@@ -477,13 +547,21 @@ local function update()
     local equipment = game.inventory:GetEquipmentComponent(pawn)
     local heldItem = valid(equipment) and equipment.LocEquippedItem.Item
     local current = heldItem and grenadeType(heldItem)
-    if localThrowContext and localThrowContext.pawnAddress ~= pawn:GetAddress() then clearPending() end
+    local pawnAddress = pawn:GetAddress()
+    if equipmentPawnAddress ~= pawnAddress then
+        equipmentPawnAddress = pawnAddress
+        previousEquipment = nil
+    end
+    if heldItem and not current and itemTag(heldItem) then
+        previousEquipment = copyItemId(heldItem)
+    end
+    if localThrowContext and localThrowContext.pawnAddress ~= pawnAddress then clearPending() end
     local ability
     if current or observedThrow or pendingThrow then
         ability = getThrowAbility(game, pawn)
     end
     if valid(equipment) then
-        localThrowContext = {game = game, pawn = pawn, pawnAddress = pawn:GetAddress(), equipment = equipment}
+        localThrowContext = {game = game, pawn = pawn, pawnAddress = pawnAddress, equipment = equipment}
         if ability then
             observeThrow(ability, localThrowContext, heldItem)
         else
@@ -526,4 +604,5 @@ LoopInGameThreadAfterFrames(1, function()
         end
     end
 end)
-print("[GrenadeWheel] 1.6 loaded\n")
+gameplaySettings.install(asObject, defaultObject)
+print("[GrenadeWheel] 1.8 loaded\n")
