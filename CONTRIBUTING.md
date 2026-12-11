@@ -1,9 +1,33 @@
 # Contributing
 
-The Lua source is under `Test_C/Binaries/Win64/ue4ss/Mods/GrenadeWheel/Scripts/`. `main.lua` handles equipment and input, `gameplay_settings.lua` handles the menu and persistence, `weapon_wheel.lua` adds grenade entries to the native attachment wheel, and `languages.lua` contains translations. Follow the surrounding Lua style and use comments to explain engine dependencies and sequencing.
+## Source layout
 
-Test changes in a separate game installation or test copy. For gameplay changes, cover mouse-wheel direction, a rebound grenade key, inventory updates and both after-throw options. For weapon-wheel changes, also cover deduplication, regrouping as stock changes and drawing from the submenu. Record the game version and test platform when updating the compatibility information in the README.
+The Lua source is under `Test_C/Binaries/Win64/ue4ss/Mods/GrenadeWheel/Scripts/`.
 
-Describe user-facing changes under **Unreleased** in the changelog. Keep setup and control instructions in the README. Keep local preferences, saves, logs, credentials and personal information out of source changes and release archives. Review Git author and committer metadata before publishing.
+| File | Purpose |
+| --- | --- |
+| `main.lua` | Handles grenade controls, inventory lookup, equipment swaps, and the game-thread update. |
+| `gameplay_settings.lua` | Adds the native settings section and persists choices. |
+| `languages.lua` | Provides text for the settings menu and weapon wheel, with English as the fallback. |
+| `weapon_wheel.lua` | Adds individual and grouped grenade entries to the native wheel and manages the optional amber highlight. |
+| `trajectory_preview.lua` | Predicts the flight and renders the line and first-impact marker using the two adjacent `trajectory-*.png` textures. |
 
-Keep new versions local until the maintainer explicitly approves a version commit. After approval, move the corresponding changelog entries to the version heading.
+The empty `enabled.txt` at the root of the mod enables it in UE4SS. Keep comments focused on the game assumptions, reflected fields, and event ordering that are necessary to maintain the code.
+
+## Testing
+
+Test changes in a separate game installation or test copy. Cover the following areas when they are affected.
+
+- **Controls and inventory** — both scroll directions, remapped grenade keys, transfers between containers, and both after-throw options.
+- **Weapon wheel** — one entry per available type, regrouping and submenu selection, and restoring the stock highlight when the amber option is off.
+- **Settings and trajectory** — defaults and persistence, both throw styles, and the first-impact marker. Check the preview in motion as well as with steady aim.
+
+Record the game version shown in the game and the test platform in the README. Use the README for installation and player controls.
+
+## Release preparation
+
+Update the changelog under **Unreleased** as user-facing changes are made. Keep screenshots in `docs/images/` with relative links in the README. Keep player preferences, saves, logs, credentials, and personal information out of source changes and release archives.
+
+Prepare and verify the source and installation ZIP locally. Keep `Mods/GrenadeWheel/settings.ini` out of the package so it preserves each player's choices. The bundled UE4SS files include the upstream license.
+
+Wait for the maintainer's explicit approval before creating a version commit. With approval, move the verified changelog entries to the dated version heading and check Git author and committer metadata. Use that changelog section for the release notes and attach the ZIP built from the same version when publishing a release.

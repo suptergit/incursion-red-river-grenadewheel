@@ -1,16 +1,19 @@
--- Resolve the writable preferences next to the mod, regardless of the
--- process working directory. A fresh install uses the in-memory default.
+-- Find the player's preferences relative to this script. Defaults apply to
+-- a fresh install and to keys introduced after the player's file was saved.
 local scriptsDirectory = assert(debug.getinfo(1, "S").source:match("^@(.*[/\\])"))
 local settingsPath = scriptsDirectory .. "../settings.ini"
 local languages = dofile(scriptsDirectory .. "languages.lua")
 
 local NEXT = "next_grenade"
 local PREVIOUS = "previous_equipment"
+-- Table order controls the menu rows. Keep defaults and accessors in that order.
 local options = {
     {key = "after_throw", labels = {"label", "nextGrenade", "previousEquipment"}, ids = {NEXT, PREVIOUS}},
     {key = "add_to_wheel", labels = {"wheelLabel", "on", "off"}, ids = {"on", "off"}},
+    {key = "amber_wheel_highlight", labels = {"wheelHighlightLabel", "on", "off"}, ids = {"on", "off"}},
+    {key = "trajectory_preview", labels = {"trajectoryLabel", "on", "off"}, ids = {"on", "off"}},
 }
-local choices = {NEXT, "on"}
+local choices = {NEXT, "on", "on", "off"}
 local file = io.open(settingsPath, "rb")
 if file then
     for line in file:lines() do
@@ -24,17 +27,20 @@ if file then
     file:close()
 end
 
--- Store language-independent IDs and preserve both choices when either changes.
+-- Store language-independent IDs and preserve all options when one changes.
 local function saveChoices()
     local output, err = io.open(settingsPath, "wb")
     if output then
-        local wrote, writeError = output:write(
-            "after_throw=" .. choices[1] .. "\nadd_to_wheel=" .. choices[2] .. "\n")
+        local lines = {}
+        for index, option in ipairs(options) do
+            lines[index] = option.key .. "=" .. choices[index] .. "\n"
+        end
+        local wrote, writeError = output:write(table.concat(lines))
         local closed, closeError = output:close()
         if wrote and closed then return end
         err = writeError or closeError
     end
-    print("[GrenadeWheel] Could not save Immersion settings: " .. tostring(err) .. "\n")
+    print("[GrenadeWheel] Could not save grenade settings: " .. tostring(err) .. "\n")
 end
 
 local settings = {}
@@ -45,6 +51,14 @@ end
 
 function settings.showInWeaponWheel()
     return choices[2] == "on"
+end
+
+function settings.useAmberWheelHighlight()
+    return choices[3] == "on"
+end
+
+function settings.showTrajectory()
+    return choices[4] == "on"
 end
 
 function settings.localizedStrings(defaultObject)
@@ -61,7 +75,8 @@ end
 
 function settings.install(asObject, defaultObject)
     local UEHelpers = require("UEHelpers")
-    local rows = {}
+    local recordsByPanel, panels = {}, {}
+    local initialized
     local library
     local lastError
 
@@ -94,9 +109,16 @@ function settings.install(asObject, defaultObject)
         record.strings = strings
     end
 
+    local function copySlotLayout(slot, source)
+        slot:SetPadding(source.Padding)
+        slot:SetSize(source.Size)
+        slot:SetHorizontalAlignment(source.HorizontalAlignment)
+        slot:SetVerticalAlignment(source.VerticalAlignment)
+    end
+
     -- UMG exposes append and remove through reflection. Reattach following rows
     -- with their original slot layout to insert before the next section.
-    local function addAfter(parent, template, row)
+    local function addAfter(parent, template, row, layout)
         local tail = {}
         for index = parent:GetChildIndex(template) + 1, parent:GetChildrenCount() - 1 do
             local child = parent:GetChildAt(index)
@@ -104,35 +126,76 @@ function settings.install(asObject, defaultObject)
         end
         for _, entry in ipairs(tail) do parent:RemoveChild(entry.child) end
         local added = asObject(parent:AddChild(row))
+        if added and layout then copySlotLayout(added, layout) end
         for _, entry in ipairs(tail) do
-            local slot = parent:AddChild(entry.child)
-            slot:SetPadding(entry.slot.Padding)
-            slot:SetSize(entry.slot.Size)
-            slot:SetHorizontalAlignment(entry.slot.HorizontalAlignment)
-            slot:SetVerticalAlignment(entry.slot.VerticalAlignment)
+            copySlotLayout(parent:AddChild(entry.child), entry.slot)
         end
         return added
     end
 
+    local function grenadeSection(panel, parent, lastImmersionRow, owner, records, strings)
+        local header = asObject(records.header)
+        if not header or not asObject(header:GetParent()) then
+            -- The nearest native heading above the stamina row is Immersion Settings.
+            -- Reuse its heading class and slot styling without relying on its language.
+            for index = parent:GetChildIndex(lastImmersionRow) - 1, 0, -1 do
+                local sibling = parent:GetChildAt(index)
+                local class = sibling:GetClass()
+                if class:GetFName():ToString() == "W_InventorySection_C" then
+                    header = asObject(library:Create(panel, class, owner))
+                    if header and asObject(header.SectionNameText)
+                        and addAfter(parent, lastImmersionRow, header, sibling.Slot) then
+                        records.header = header
+                    end
+                    break
+                end
+            end
+        end
+        if not asObject(records.header) or not asObject(records.header:GetParent()) then return lastImmersionRow end
+        local label = records.header.SectionNameText
+        if label:GetText():ToString() ~= strings.sectionLabel then
+            label:SetText(FText(strings.sectionLabel))
+        end
+        return records.header
+    end
+
+    local function rememberPanel(panel)
+        if asObject(panel) and not panel:GetFullName():find("Default__", 1, true) then
+            panels[panel:GetAddress()] = panel
+        end
+    end
+
+    if NotifyOnNewObject then
+        NotifyOnNewObject(
+            "/Game/Blueprints/UICore/Widgets/Settings/WB_GameplaySettings.WB_GameplaySettings_C", rememberPanel)
+    end
+
     local function update()
-        local panels = FindAllOf("WB_GameplaySettings_C")
-        if not panels then return end
-        library = library or defaultObject("/Script/UMG.WidgetBlueprintLibrary")
-        local strings = settings.localizedStrings(defaultObject)
+        -- Pick up panels that existed before the notification was registered.
+        if not initialized then
+            initialized = true
+            for _, panel in ipairs(FindAllOf("WB_GameplaySettings_C") or {}) do rememberPanel(panel) end
+        end
+        if not next(panels) then return end
+        local strings
         local visited, changed = {}, {}
 
-        for _, panel in ipairs(panels) do
-            if asObject(panel) and not panel:GetFullName():find("Default__", 1, true) then
+        for address, panel in pairs(panels) do
+            if not asObject(panel) then
+                panels[address] = nil
+            else
                 local template = asObject(panel.ToggleStaminaAndHealth)
                 local parent = template and asObject(template:GetParent())
                 local owner = asObject(panel:GetOwningPlayer()) or asObject(UEHelpers.GetPlayerController())
-                local address = panel:GetAddress()
                 if parent and owner then
+                    library = library or defaultObject("/Script/UMG.WidgetBlueprintLibrary")
+                    strings = strings or settings.localizedStrings(defaultObject)
                     visited[address] = true
-                    rows[address] = rows[address] or {}
-                    local anchor = template
+                    local records = recordsByPanel[address] or {options = {}}
+                    recordsByPanel[address] = records
+                    local anchor = grenadeSection(panel, parent, template, owner, records, strings)
                     for index, option in ipairs(options) do
-                        local record = rows[address][index]
+                        local record = records.options[index]
                         if not record or not asObject(record.row) or not asObject(record.row:GetParent()) then
                             record = nil
                             local setup = template.W_IRR_Setting_Switcher.SwitchersSetup
@@ -147,7 +210,7 @@ function settings.install(asObject, defaultObject)
                                     record = {row = row, switcher = row.W_IRR_Setting_Switcher,
                                         buttonType = style.ButtonType, buttonClass = style.ButtonClass,
                                         option = option, index = index}
-                                    rows[address][index] = record
+                                    records.options[index] = record
                                 end
                             end
                         end
@@ -160,6 +223,8 @@ function settings.install(asObject, defaultObject)
                             if record.row.LabelText:GetText():ToString() ~= label then
                                 record.row.LabelText:SetText(FText(label))
                             end
+                            -- UMG returns a zero-based index. Resolve the saved ID
+                            -- through the option table to preserve its exact spelling.
                             local selected = option.ids[record.switcher:GetActiveSwitcherIndex() + 1]
                             if selected and selected ~= record.selected then
                                 changed[index] = selected
@@ -176,16 +241,16 @@ function settings.install(asObject, defaultObject)
         if next(changed) then
             for index, selected in pairs(changed) do choices[index] = selected end
             saveChoices()
-            for address, records in pairs(rows) do
+            for address, records in pairs(recordsByPanel) do
                 if visited[address] then
-                    for index, record in pairs(records) do
+                    for index, record in pairs(records.options) do
                         if record.selected ~= choices[index] then selectMode(record, choices[index]) end
                     end
                 end
             end
         end
-        for address in pairs(rows) do
-            if not visited[address] then rows[address] = nil end
+        for address in pairs(recordsByPanel) do
+            if not visited[address] then recordsByPanel[address] = nil end
         end
     end
 
@@ -193,7 +258,7 @@ function settings.install(asObject, defaultObject)
         local ok, err = xpcall(update, debug.traceback)
         if not ok and err ~= lastError then
             lastError = err
-            print("[GrenadeWheel] Immersion setting unavailable: " .. tostring(err) .. "\n")
+            print("[GrenadeWheel] Grenade settings unavailable: " .. tostring(err) .. "\n")
         end
     end)
 end

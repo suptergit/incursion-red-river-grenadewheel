@@ -1,14 +1,14 @@
 # GrenadeWheel for Incursion Red River
 
-Use the mouse wheel to cycle through grenades in your vest and belt while holding a grenade. Your grenade key can also select the next type.
+Select grenades from the weapon attachment wheel, cycle them with the mouse wheel, and preview their flight while aiming.
 
 ## Tested game version
 
-GrenadeWheel 1.8 was tested in the Hideout on **Incursion Red River 1.4.0.5**, using UE4SS 4.0.0 on Linux with Steam Proton.
+GrenadeWheel 1.9 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The screenshots show the mod in the Hideout. The test environment is Linux with Steam Proton.
 
 ## Install on Windows or Linux
 
-1. Download the `Incursion-Red-River-GrenadeWheel-*-with-UE4SS.zip` asset from the [latest release](https://github.com/suptergit/incursion-red-river-grenadewheel/releases/latest). The ZIP includes UE4SS 4.0.0.
+1. Use the `Incursion-Red-River-GrenadeWheel-*-with-UE4SS.zip` for the version you want to install. Published builds are available on the [releases page](https://github.com/suptergit/incursion-red-river-grenadewheel/releases). The ZIP includes UE4SS 4.0.0.
 2. In Steam, right-click **Incursion Red River** and choose **Manage → Browse local files**.
 3. Extract the ZIP into the folder that opens (`PROJECT QUARANTINE`). Merge the `Test_C` folders if prompted. When updating GrenadeWheel, replace its existing files.
 4. **Windows:** Launch the game normally.  
@@ -20,22 +20,41 @@ GrenadeWheel 1.8 was tested in the Hideout on **Incursion Red River 1.4.0.5**, u
 
    If you already have launch options, put only `WINEDLLOVERRIDES="dwmapi=n,b"` before the existing command and keep your existing `%command%`.
 
-## In-game controls
+## Using GrenadeWheel in game
 
-- **Mouse wheel** — while holding a grenade, scroll up for the previous type or down for the next type. The wheel retains its normal behavior outside grenade handling, including in the inventory.
-- **Grenade key** — press your bound grenade key (default **G**) to draw a grenade. Press it again while holding one to select the next type.
-- **Weapon attachment wheel** — open the wheel with the middle mouse button and select a grenade to draw it. Grenades from your vest and belt appear after the weapon attachments, with one entry per available type. When the wheel has a fixed limit and runs out of space, select **Explosive grenades** to open a submenu for the individual types. Weapon attachment commands stay at the front of the wheel, including in the submenu. Use **Gameplay → Immersion Settings → Add grenades to weapon wheel** to turn this on or off.
-- Move grenades into your **vest or belt** to make them available. The next selection uses your updated inventory, including changes you make while holding a grenade.
-![Weapon attachment wheel showing grenade icons next to the original flashlight and laser controls](docs/images/weapon-attachment-wheel.png)
+### Equip your grenades
 
-## Grenade settings
+Put grenades in your **tactical rig or vest**, or in an equipped **belt**. To use a grenade from your backpack, move it into one of those containers first. The mod uses your updated inventory the next time you select a grenade, even if you moved items while holding one.
 
-Open **Settings → Gameplay → Immersion Settings**. Both choices are saved.
+<img src="docs/images/grenades-in-tactical-rig.png" alt="M67, RGO, Zarya and RGR grenades equipped in the tactical rig" width="510">
 
-- **After throwing a grenade** — choose **Next grenade** to automatically draw another grenade when available, or **Previous equipment** to return to the last item you held before the grenade. When no grenade is available, both options return to your previous equipment.
-- **Add grenades to weapon wheel** — set to **On** to show available grenade types in the weapon attachment wheel. Set to **Off** to hide the grenade entries.
+### Choose and switch grenade types
 
-![Immersion Settings showing After throwing a grenade and Add grenades to weapon wheel](docs/images/immersion-settings.png)
+Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If space is limited, grouped entries such as **Explosive grenades** open a submenu. The amber background shows which entry is currently highlighted.
+
+<img src="docs/images/weapon-attachment-wheel.png" alt="Weapon attachment wheel with one entry per grenade type and the RGR Gas Grenade highlighted in amber" width="510">
+
+- **Mouse wheel** — while holding a grenade, scroll up for the previous type or down for the next type. The mouse wheel works normally outside grenade handling, including in the inventory.
+- **Grenade key** — press your bound grenade key (default **G**) to draw a grenade. Press it again while holding one to switch to the next type.
+
+### Preview the throw and choose what happens next
+
+Enable **Grenade trajectory preview** to see an amber arc while aiming. The line begins after one third of the flight path or after 1.5 metres, whichever comes first. The glow marks the predicted first impact. If the fuse runs out in flight, the preview ends there.
+
+<img src="docs/images/grenade-trajectory-preview.png" alt="Amber grenade flight path ending in a glow at the predicted first impact in the Hideout" width="510">
+
+With **Next grenade** selected, throwing automatically draws another grenade of the same type while one is available. If that type runs out, the mod draws the next available type. Choose **Previous equipment** to return to the last item you held before the grenade. You also return to that item when no grenades are available.
+
+### Configure the mod
+
+Open **Settings → Gameplay → Grenade Settings**, directly below **Immersion Settings**. The mod saves these options.
+
+- **After throwing a grenade** — **Next grenade** (default) or **Previous equipment**.
+- **Add grenades to weapon wheel** — **On** (default) shows available grenade types. **Off** hides the grenade entries.
+- **Amber weapon wheel highlight** — **On** (default) uses the amber background for highlighted grenade and weapon entries. **Off** restores the game's original highlight.
+- **Grenade trajectory preview** — **On** shows the arc while aiming. The preview is **Off** by default.
+
+<img src="docs/images/grenade-settings.png" alt="Grenade Settings in the Gameplay tab showing all four mod options" width="740">
 
 ## Project information
 

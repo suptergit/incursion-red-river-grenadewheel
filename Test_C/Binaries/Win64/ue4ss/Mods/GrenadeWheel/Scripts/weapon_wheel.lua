@@ -1,8 +1,12 @@
+-- Extend the stock attachment wheel while leaving its weapon actions in place.
 local wheelClass = "W_AttachmentWheel_C"
 local wheelPath = "/Game/ThirdParty/GenericRadialMenus/Templates/W_AttachmentWheel." .. wheelClass .. ":"
 local iconPath = "/Game/ThirdParty/GenericRadialMenus/UMG/UMG_BasicRadialIcon.UMG_BasicRadialIcon_C"
 local wheelAbilityTag = "Character.Abilities.Active.AttachmentMenuOpen"
 local stockIconRoot = "/Game/ThirdParty/UltimateShooterKit/USK/UserInterface/Textures/Weapons/"
+-- Blueprint struct fields use their generated names in UE4SS reflection.
+local highlightColorField = "HighlightColor_7_FCF133C849CA59F3A456E984F1122433"
+local highlightTint = {R = 0.57, G = 0.445, B = 0.255, A = 0.88}
 
 -- The game identifies these definitions individually rather than by a shared frag tag.
 local explosiveDefinitions = {["ID_F-1_Hand_Grenade"] = true, ID_M67 = true, ID_RGO_Grenade = true}
@@ -64,10 +68,48 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
     local nextLookup = 0
     local wheelOwner, candidates = nil, {}
 
+    -- The game can reuse wheel icons. Restore each icon's own color when
+    -- the option is disabled or this wheel session ends.
+    local function restoreHighlights(state)
+        if not state then return end
+        for _, record in pairs(state.highlightColors) do
+            local icon = asObject(record.icon)
+            if icon then icon.Settings[highlightColorField] = record.color end
+        end
+        state.highlightColors = {}
+    end
+
+    local function tintHighlights(state)
+        if not settings.useAmberWheelHighlight() then
+            if next(state.highlightColors) then restoreHighlights(state) end
+            return
+        end
+
+        -- Let the native animation blend only the selected entry toward this tint.
+        local children = state.ring.Children
+        for index = 1, #children do
+            local icon = asObject(children[index])
+            if icon and icon:GetClass():GetFName():ToString() == "UMG_BasicRadialIcon_C" then
+                local address = icon:GetAddress()
+                if not state.highlightColors[address] then
+                    local appearance = icon.Settings
+                    local original = appearance[highlightColorField]
+                    -- Copy the values before writing back to the reflected struct.
+                    state.highlightColors[address] = {icon = icon,
+                        color = {R = original.R, G = original.G, B = original.B, A = original.A}}
+                    appearance[highlightColorField] = highlightTint
+                end
+            end
+        end
+    end
+
     local function removeEntries(state)
         for index = #state.icons, 1, -1 do
             local widget = asObject(state.icons[index].widget)
-            if widget then state.ring:RemoveChildWidgetFromRadialMenu(widget) end
+            if widget then
+                state.highlightColors[widget:GetAddress()] = nil
+                state.ring:RemoveChildWidgetFromRadialMenu(widget)
+            end
         end
         state.icons, state.entries = {}, {}
         if state.ring.AllowResizing then
@@ -142,7 +184,7 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
         for index, entry in ipairs(entries) do parts[index] = entry.key .. "=" .. entry.label end
         local signature = table.concat(parts, "\n")
         if signature == state.signature then
-            -- Slate construction can reset the selected branch after adding a widget.
+            -- The native widget can hide custom labels after it is constructed.
             for _, record in ipairs(state.icons) do
                 local icon = asObject(record.widget)
                 if icon then showLabel(icon, record.entry.label) end
@@ -166,6 +208,7 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
                 state.ring:AddChildToRadialMenu(icon, result)
                 if #state.ring.Children > base + #state.icons then
                     state.icons[#state.icons + 1] = {widget = icon, entry = entry}
+                    -- Match the zero-based indices used by the radial blueprint.
                     state.entries[#state.ring.Children - 1] = entry
                     showLabel(icon, entry.label)
                     -- An unavailable texture must leave a selectable text entry.
@@ -191,8 +234,9 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
         if not pawn then return end
         local group = groupRequest and groupRequest.pawn == pawn:GetAddress() and groupRequest.key
         groupRequest = nil
+        restoreHighlights(session)
         session = {wheel = widget, ring = ring, controller = controller, pawn = pawn:GetAddress(),
-            icons = {}, entries = {}, group = group or nil}
+            icons = {}, entries = {}, highlightColors = {}, group = group or nil}
     end
 
     local function update(game, pawn)
@@ -203,6 +247,7 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
             RegisterHook(wheelPath .. "PopulateAttachments", onPopulated)
             RegisterHook(wheelPath .. "GoBack", function(parameter)
                 canceledWheel = asObject(parameter)
+                restoreHighlights(session)
                 session, groupRequest = nil, nil
             end)
             registered = true
@@ -212,7 +257,7 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
         if canceledWheel and (not asObject(canceledWheel) or not canceledWheel["IsOpen?"]) then
             canceledWheel = nil
         end
-        if not session and not canceledWheel and registered and settings.showInWeaponWheel() then
+        if not session and not canceledWheel and registered then
             local address = pawn:GetAddress()
             if wheelOwner ~= address then
                 wheelOwner, candidates, nextLookup = address, {}, 0
@@ -242,6 +287,7 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
         if not session then return end
         local state = session
         if not asObject(state.wheel) or not asObject(state.ring) or state.pawn ~= pawn:GetAddress() then
+            restoreHighlights(state)
             session = nil
             return
         end
@@ -250,10 +296,14 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
             if not state.refreshAt or now >= state.refreshAt then
                 state.refreshAt = now + 0.15
                 refresh(state, game, pawn)
+                tintHighlights(state)
             end
             return
         end
+        restoreHighlights(state)
         session = nil
+        -- Resolve grenade actions once, on close. The game handles any
+        -- selection outside our entry list through its own wheel logic.
         local entry = state.entries[state.wheel.SelectedAction]
         if not entry or not settings.showInWeaponWheel() then return end
         if entry.group then
@@ -271,6 +321,7 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
     return function(game, pawn)
         local ok, err = pcall(update, game, pawn)
         if not ok then
+            pcall(restoreHighlights, session)
             session, groupRequest = nil, nil
             if err ~= lastError then
                 lastError = err

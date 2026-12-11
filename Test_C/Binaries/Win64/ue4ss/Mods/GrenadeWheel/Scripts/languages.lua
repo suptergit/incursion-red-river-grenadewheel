@@ -1,9 +1,12 @@
--- Add languages using a language code such as "fr", or the game's language name in lowercase.
--- Missing translations fall back to English.
+-- The settings menu and attachment wheel share these strings. Add translations
+-- with a language code such as "fr". Missing entries fall back to English.
 return {
     en = {
+        sectionLabel = "Grenade Settings",
         label = "After throwing a grenade",
         wheelLabel = "Add grenades to weapon wheel",
+        wheelHighlightLabel = "Amber weapon wheel highlight",
+        trajectoryLabel = "Grenade trajectory preview",
         on = "On",
         off = "Off",
         explosiveGrenades = "Explosive grenades",
@@ -12,8 +15,11 @@ return {
         previousEquipment = "Previous equipment",
     },
     de = {
+        sectionLabel = "Granateneinstellungen",
         label = "Nach dem Granatenwurf",
         wheelLabel = "Granaten zum Waffenrad hinzufügen",
+        wheelHighlightLabel = "Waffenrad-Auswahl in Bernstein",
+        trajectoryLabel = "Granatenflugbahn anzeigen",
         on = "Ein",
         off = "Aus",
         explosiveGrenades = "Sprenggranaten",

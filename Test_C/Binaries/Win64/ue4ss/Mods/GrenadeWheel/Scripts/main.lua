@@ -1,5 +1,5 @@
--- GrenadeWheel keeps the game’s normal draw, holster and throw behavior.
--- It adds input handling, a choice after release, and a saved menu setting.
+-- Coordinate grenade input and equipment through the game's own item actions
+-- and abilities. The settings, weapon wheel, and trajectory each have a module.
 local UEHelpers = require("UEHelpers")
 local scriptsDirectory = assert(debug.getinfo(1, "S").source:match("^@(.*[/\\])"))
 local gameplaySettings = dofile(scriptsDirectory .. "gameplay_settings.lua")
@@ -34,8 +34,8 @@ local function defaultObject(path)
     return StaticFindObject(path):GetCDO()
 end
 
--- Rebuilding the context should wait for held keys to be released so a draw
--- does not immediately trigger a second grenade selection.
+-- Activate the temporary context immediately. Ignore keys already held so
+-- the press that drew the grenade cannot also cycle to the next type.
 local inputOptions = {
     bIgnoreAllPressedKeysUntilRelease = true,
     bForceImmediately = true,
@@ -50,6 +50,7 @@ local observedThrow
 local localThrowContext
 local previousEquipment
 local equipmentPawnAddress
+local lastWorldAddress, inMainMenu
 
 local function getAssets()
     if not assets then
@@ -221,8 +222,9 @@ local function guidKey(id)
 end
 
 local function quickGrenades(inventory)
-    -- Rebuild from the current inventory every time, including after UI moves.
-    -- The native G action starts at main-container indices 4 and 5 (0-based).
+    -- Read fresh inventory data so transfers in the inventory take effect.
+    -- The native grenade action starts at main-container indices 4 and 5
+    -- (zero-based). Block other main roots when following nested containers.
     local roots = inventory.MainContainerUIDs
     local allowed, blocked = {}, {}
     for index = 1, #roots do
@@ -284,8 +286,12 @@ end
 local updateWeaponWheel = dofile(scriptsDirectory .. "weapon_wheel.lua")(
     asObject, defaultObject, gameplaySettings, getInventory, quickGrenades, grenadeType, drawFromWeaponWheel)
 
+local updateTrajectory = dofile(scriptsDirectory .. "trajectory_preview.lua")(
+    asObject, defaultObject, gameplaySettings)
+
 local function finishReleasedThrow(ability, request)
-    -- Once the release has completed, let the native finish path hand off to the queued draw.
+    -- Exit the throw notify before finishing the ability. Its normal finish
+    -- path can then hand off to the queued draw on the next game frame.
     ExecuteInGameThreadAfterFrames(1, function()
         if observedThrow == request and valid(ability) and ability:HasReleasedGrenade()
             and ability:IsAbilityActive() then
@@ -369,19 +375,18 @@ local function observeThrow(ability, context, heldItem)
     end
 end
 
--- Prefer the next distinct type in cycling order. Reuse the same stack
--- only after its count changes, so the thrown item cannot be redrawn.
+-- Prefer another grenade of the thrown type. The original stack becomes
+-- eligible after its count drops, so the thrown item cannot be redrawn.
 nextAfterThrow = function(inventory, request)
-    local after, first, same
+    local after, first
     local items = quickGrenades(inventory)
     for index = 1, #items do
         local item = items[index]
         local kind = grenadeType(item)
         if kind and item.Count > 0 then
             if kind == request.kind then
-                if not same and (not sameItemId(item.ItemUID, request.itemId)
-                    or item.Count < request.priorCount) then
-                    same = item
+                if not sameItemId(item.ItemUID, request.itemId) or item.Count < request.priorCount then
+                    return item
                 end
             else
                 if not first or kind < first.kind then first = {kind = kind, item = item} end
@@ -392,7 +397,7 @@ nextAfterThrow = function(inventory, request)
         end
     end
     local different = after or first
-    return different and different.item or same
+    return different and different.item
 end
 
 local function clearThrowRequest()
@@ -510,6 +515,7 @@ local function switchGrenade(game, pawn, equipment, current, step)
 end
 
 local function clearPending()
+    updateTrajectory()
     pendingSwitch = nil
     clearThrowRequest()
     observedThrow = nil
@@ -525,8 +531,21 @@ local function update()
         clearWheel()
         return
     end
+    local world = asObject(viewport:GetWorld())
+    if not world then return end
+    local worldAddress = world:GetAddress()
+    if worldAddress ~= lastWorldAddress then
+        lastWorldAddress = worldAddress
+        inMainMenu = world:GetFullName():find("/Game/Maps/Gameplay/LVL_Menu.", 1, true) ~= nil
+        clearPending()
+        clearWheel()
+    end
+    if inMainMenu then return end
+
     local game = getAssets()
     local controller = game.gameplay:GetPlayerController(viewport, 0)
+    -- The attachment wheel can own the cursor. Update it before suspending
+    -- grenade input and trajectory updates for menus or paused gameplay.
     if valid(controller) then
         local wheelPawn = asObject(controller:K2_GetPawn())
         if wheelPawn then updateWeaponWheel(game, wheelPawn) end
@@ -570,6 +589,11 @@ local function update()
     else
         localThrowContext = nil
     end
+    if current and ability and gameplaySettings.showTrajectory() then
+        updateTrajectory(controller, pawn, ability, game.gameplay:GetRealTimeSeconds(pawn))
+    else
+        updateTrajectory()
+    end
     finishThrow(game, pawn, equipment, heldItem, ability)
     finishSwitch(game, pawn, equipment, heldItem)
     if not current then
@@ -589,6 +613,8 @@ local function onThrowEvent(parameter)
     local ok, err = pcall(observeThrowCallback, parameter)
     if not ok then print("[GrenadeWheel] Throw observation failed: " .. tostring(err) .. "\n") end
 end
+-- The hooks catch release and completion between ticks. observeThrow handles
+-- each confirmed release once, even when both hooks and the tick see it.
 RegisterHook(throwClassPath .. "OnThrowNotify", onThrowEvent, onThrowEvent)
 RegisterHook(throwClassPath .. "OnThrowCompleted", onThrowEvent, onThrowEvent)
 local lastError
@@ -605,4 +631,4 @@ LoopInGameThreadAfterFrames(1, function()
     end
 end)
 gameplaySettings.install(asObject, defaultObject)
-print("[GrenadeWheel] 1.8 loaded\n")
+print("[GrenadeWheel] 1.9 loaded\n")

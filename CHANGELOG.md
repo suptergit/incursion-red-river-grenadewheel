@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+## 1.9 — 2026-12-11
+
+### Added
+
+- Added **Grenade trajectory preview**, off by default. A soft amber line shows the predicted path up to first impact or fuse expiry. The visible line starts one third of the way along the path or after 1.5 metres, whichever comes first. A brighter glow marks the first impact.
+- Added **Amber weapon wheel highlight**, on by default. It gives the highlighted grenade or weapon action a warmer background. Turning it off restores the game's original colors.
+
+### Changed
+
+- Moved the mod's options into a dedicated **Grenade Settings** section below **Immersion Settings**.
+- **Next grenade** now draws the thrown type while it is available, then cycles to another available type.
+
+### Technical notes
+
+- The trajectory uses separate release offsets for overarm and underarm throws and reads the held grenade's prediction settings and fuse. The preview reuses one mesh for the tapered line and surface-aligned marker. It refreshes as aim changes and limits repeated sweeps while stationary.
+- The trajectory line has a base starting width of 6 cm including its glow. The first-impact marker has a 25 cm base diameter. Both scale with camera distance.
+- Gameplay updates are skipped in the main menu.
+
+### Documentation
+
+- Updated the in-game guide with screenshots of the tactical rig, weapon wheel, throw preview, and settings.
+
 ## 1.8 — 2026-12-07
 
 ### Added
