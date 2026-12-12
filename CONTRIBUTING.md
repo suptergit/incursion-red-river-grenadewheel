@@ -19,7 +19,7 @@ The empty `enabled.txt` at the root of the mod enables it in UE4SS. Keep comment
 Test changes in a separate game installation or test copy. Cover the following areas when they are affected.
 
 - **Controls and inventory** — both scroll directions, remapped grenade keys, transfers between containers, and both after-throw options.
-- **Weapon wheel** — one entry per available type, regrouping and submenu selection, and restoring the stock highlight when the amber option is off.
+- **Weapon wheel** — one entry per available type, quantity updates after throws and inventory transfers, regrouping and submenu selection, and restoring the stock highlight when the amber option is off.
 - **Settings and trajectory** — defaults and persistence, both throw styles, and the first-impact marker. Check the preview in motion as well as with steady aim.
 
 Record the game version shown in the game and the test platform in the README. Use the README for installation and player controls.

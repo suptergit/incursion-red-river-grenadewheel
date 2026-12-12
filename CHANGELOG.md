@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10 — 2026-12-12
+
+### Added
+
+- Show a plain quantity in the bottom-right corner of each grenade type’s weapon-wheel entry when two or more are available. The count updates after throws and inventory transfers.
+
+### Documentation
+
+- Updated the weapon-wheel screenshot to show the quantity indicator alongside the original weapon actions.
+
 ## 1.9 — 2026-12-11
 
 ### Added

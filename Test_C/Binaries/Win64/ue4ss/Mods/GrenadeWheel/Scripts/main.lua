@@ -631,4 +631,4 @@ LoopInGameThreadAfterFrames(1, function()
     end
 end)
 gameplaySettings.install(asObject, defaultObject)
-print("[GrenadeWheel] 1.9 loaded\n")
+print("[GrenadeWheel] 1.10 loaded\n")

@@ -4,7 +4,7 @@ Select grenades from the weapon attachment wheel, cycle them with the mouse whee
 
 ## Tested game version
 
-GrenadeWheel 1.9 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The screenshots show the mod in the Hideout. The test environment is Linux with Steam Proton.
+GrenadeWheel 1.10 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
 
 ## Install on Windows or Linux
 
@@ -30,9 +30,9 @@ Put grenades in your **tactical rig or vest**, or in an equipped **belt**. To us
 
 ### Choose and switch grenade types
 
-Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If space is limited, grouped entries such as **Explosive grenades** open a submenu. The amber background shows which entry is currently highlighted.
+Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If you have two or more of that type available, the count appears in the bottom-right corner and updates after throws and inventory transfers. If space is limited, grouped entries such as **Explosive grenades** open a submenu. The amber background shows which entry is currently highlighted.
 
-<img src="docs/images/weapon-attachment-wheel.png" alt="Weapon attachment wheel with one entry per grenade type and the RGR Gas Grenade highlighted in amber" width="510">
+<img src="docs/images/weapon-attachment-wheel.png" alt="Weapon attachment wheel with three available RGO grenades and one F-1 grenade alongside the original weapon actions" width="850">
 
 - **Mouse wheel** — while holding a grenade, scroll up for the previous type or down for the next type. The mouse wheel works normally outside grenade handling, including in the inventory.
 - **Grenade key** — press your bound grenade key (default **G**) to draw a grenade. Press it again while holding one to switch to the next type.

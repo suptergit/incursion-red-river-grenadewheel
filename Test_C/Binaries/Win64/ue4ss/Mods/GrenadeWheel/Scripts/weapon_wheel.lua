@@ -12,19 +12,22 @@ local highlightTint = {R = 0.57, G = 0.445, B = 0.255, A = 0.88}
 local explosiveDefinitions = {["ID_F-1_Hand_Grenade"] = true, ID_M67 = true, ID_RGO_Grenade = true}
 
 local function collectEntries(items, grenadeType, asObject, group)
-    local entries, seen = {}, {}
+    local entries, byType = {}, {}
     for _, item in ipairs(items) do
         local kind = grenadeType(item)
-        if kind and not seen[kind] and item.Count > 0 then
+        if kind and item.Count > 0 and byType[kind] then
+            byType[kind].count = byType[kind].count + item.Count
+        elseif kind and item.Count > 0 then
             local name = kind:match("[^.]+$")
             local definition = asObject(item.ItemDefinition)
             local explosive = explosiveDefinitions[definition:GetFName():ToString()]
             if not group or group == "more" or (group == "explosive" and explosive)
                 or (group == "other" and not explosive) then
                 local label = definition.ItemAppearance.Name:ToString()
-                entries[#entries + 1] = {key = kind, label = label ~= "" and label or name,
-                    explosive = explosive, definition = definition}
-                seen[kind] = true
+                local entry = {key = kind, label = label ~= "" and label or name,
+                    explosive = explosive, definition = definition, count = item.Count}
+                entries[#entries + 1] = entry
+                byType[kind] = entry
             end
         end
     end
@@ -167,6 +170,38 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
         end
     end
 
+    local function showCount(record, icon, count)
+        if count == record.count then return end
+        local label = asObject(record.countLabel)
+        if count and count >= 2 then
+            if not label then
+                -- The same overlay holds the native icon and title. Anchor
+                -- the number independently so it cannot shift either one.
+                local overlay = asObject(icon.Sizer:GetParent())
+                if not overlay then return end
+                label = asObject(StaticConstructObject(StaticFindObject("/Script/UMG.TextBlock"), icon))
+                if not label then return end
+                label:SetFont(icon.ActionText.Font)
+                label:SetColorAndOpacity({
+                    ColorUseRule = 0, SpecifiedColor = {R = 0.94, G = 0.88, B = 0.72, A = 1},
+                })
+                label:SetShadowColorAndOpacity({R = 0, G = 0, B = 0, A = 1})
+                label:SetShadowOffset({X = 1, Y = 1})
+                local slot = asObject(overlay:AddChildToOverlay(label))
+                if not slot then return end
+                slot:SetHorizontalAlignment(3) -- HAlign_Right
+                slot:SetVerticalAlignment(3) -- VAlign_Bottom
+                slot:SetPadding({Left = 0, Top = 0, Right = 6, Bottom = 4})
+                record.countLabel = label
+            end
+            label:SetText(FText(tostring(count)))
+            label:SetVisibility(3) -- HitTestInvisible
+        elseif label then
+            label:SetVisibility(2) -- Collapsed
+        end
+        record.count = count
+    end
+
     local function refresh(state, game, pawn)
         local inventory = getInventory(game, pawn)
         local items = inventory and quickGrenades(inventory) or {}
@@ -180,14 +215,20 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
         if not state.group and not state.ring.AllowResizing then
             entries = fitEntries(entries, math.max(0, state.ring.Segments - base), strings)
         end
-        local parts = {}
-        for index, entry in ipairs(entries) do parts[index] = entry.key .. "=" .. entry.label end
+        local parts, counts = {}, {}
+        for index, entry in ipairs(entries) do
+            parts[index] = entry.key .. "=" .. entry.label
+            counts[entry.key] = entry.count
+        end
         local signature = table.concat(parts, "\n")
         if signature == state.signature then
             -- The native widget can hide custom labels after it is constructed.
             for _, record in ipairs(state.icons) do
                 local icon = asObject(record.widget)
-                if icon then showLabel(icon, record.entry.label) end
+                if icon then
+                    showLabel(icon, record.entry.label)
+                    showCount(record, icon, counts[record.entry.key])
+                end
             end
             return
         end
@@ -207,12 +248,14 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
                 local result = {}
                 state.ring:AddChildToRadialMenu(icon, result)
                 if #state.ring.Children > base + #state.icons then
-                    state.icons[#state.icons + 1] = {widget = icon, entry = entry}
+                    local record = {widget = icon, entry = entry}
+                    state.icons[#state.icons + 1] = record
                     -- Match the zero-based indices used by the radial blueprint.
                     state.entries[#state.ring.Children - 1] = entry
                     showLabel(icon, entry.label)
                     -- An unavailable texture must leave a selectable text entry.
                     pcall(showIcon, icon, entry)
+                    showCount(record, icon, entry.count)
                 end
             end
         end
