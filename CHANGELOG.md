@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.11 — 2026-12-13
+
+### Throw preview
+
+- The arc now adapts to the background, switching smoothly between amber in shadow and orange against bright skies.
+- A softer, tapered line reduces flicker and ends at a smaller first-impact marker. Short previews no longer kink at the tip.
+
+### Experimental settings
+
+- Try **Bounciness** (default 85%) and **Sliding** (default 60%) under **Settings → Gameplay → Grenade Settings**. Lower values reduce bouncing or sliding. Changes are saved and apply to the next throw.
+- **100% restores the original game value for each slider.** Set both to 100% for the original behaviour.
+
+### Updating
+
+Extract the full installation ZIP into your game folder, including both Binaries and Content under Test_C. Existing preferences are preserved.
+
 ## 1.10 — 2026-12-12
 
 ### Added

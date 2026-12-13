@@ -10,7 +10,10 @@ The Lua source is under `Test_C/Binaries/Win64/ue4ss/Mods/GrenadeWheel/Scripts/`
 | `gameplay_settings.lua` | Adds the native settings section and persists choices. |
 | `languages.lua` | Provides text for the settings menu and weapon wheel, with English as the fallback. |
 | `weapon_wheel.lua` | Adds individual and grouped grenade entries to the native wheel and manages the optional amber highlight. |
-| `trajectory_preview.lua` | Predicts the flight and renders the line and first-impact marker using the two adjacent `trajectory-*.png` textures. |
+| `trajectory_preview.lua` | Prepares the preview and first contact. |
+| `amber_pass.lua` | Displays the adaptive arc with the PAK in `Test_C/Content/Paks/~mods/`. |
+| `trajectory_world.lua` | Provides the fallback preview. |
+| `grenade_physics.lua` | Applies the experimental bounce and sliding settings. |
 
 The empty `enabled.txt` at the root of the mod enables it in UE4SS. Keep comments focused on the game assumptions, reflected fields, and event ordering that are necessary to maintain the code.
 
@@ -20,7 +23,7 @@ Test changes in a separate game installation or test copy. Cover the following a
 
 - **Controls and inventory** — both scroll directions, remapped grenade keys, transfers between containers, and both after-throw options.
 - **Weapon wheel** — one entry per available type, quantity updates after throws and inventory transfers, regrouping and submenu selection, and restoring the stock highlight when the amber option is off.
-- **Settings and trajectory** — defaults and persistence, both throw styles, and the first-impact marker. Check the preview in motion as well as with steady aim.
+- **Settings and trajectory** — slider defaults, restoration at 100%, persistence, daylight and night visibility, both throw styles, and the first-impact marker. Check the preview in motion as well as with steady aim.
 
 Record the game version shown in the game and the test platform in the README. Use the README for installation and player controls.
 

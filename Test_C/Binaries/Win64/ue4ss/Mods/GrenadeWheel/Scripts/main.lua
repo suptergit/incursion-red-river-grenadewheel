@@ -631,4 +631,5 @@ LoopInGameThreadAfterFrames(1, function()
     end
 end)
 gameplaySettings.install(asObject, defaultObject)
-print("[GrenadeWheel] 1.10 loaded\n")
+dofile(scriptsDirectory .. "grenade_physics.lua")(asObject, gameplaySettings)
+print("[GrenadeWheel] 1.11 loaded\n")

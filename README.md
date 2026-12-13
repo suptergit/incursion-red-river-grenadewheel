@@ -4,7 +4,7 @@ Select grenades from the weapon attachment wheel, cycle them with the mouse whee
 
 ## Tested game version
 
-GrenadeWheel 1.10 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
+GrenadeWheel 1.11 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
 
 ## Install on Windows or Linux
 
@@ -20,28 +20,26 @@ GrenadeWheel 1.10 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The 
 
    If you already have launch options, put only `WINEDLLOVERRIDES="dwmapi=n,b"` before the existing command and keep your existing `%command%`.
 
+When upgrading, merge the entire `Test_C` folder, including `Content`. Your saved settings are preserved.
+
 ## Using GrenadeWheel in game
-
-### Equip your grenades
-
-Put grenades in your **tactical rig or vest**, or in an equipped **belt**. To use a grenade from your backpack, move it into one of those containers first. The mod uses your updated inventory the next time you select a grenade, even if you moved items while holding one.
-
-<img src="docs/images/grenades-in-tactical-rig.png" alt="M67, RGO, Zarya and RGR grenades equipped in the tactical rig" width="510">
 
 ### Choose and switch grenade types
 
 Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If you have two or more of that type available, the count appears in the bottom-right corner and updates after throws and inventory transfers. If space is limited, grouped entries such as **Explosive grenades** open a submenu. The amber background shows which entry is currently highlighted.
 
-<img src="docs/images/weapon-attachment-wheel.png" alt="Weapon attachment wheel with three available RGO grenades and one F-1 grenade alongside the original weapon actions" width="850">
+<img src="docs/images/weapon-attachment-wheel.png" alt="Weapon attachment wheel with counts for gas and smoke grenades alongside the original weapon actions" width="850">
 
 - **Mouse wheel** — while holding a grenade, scroll up for the previous type or down for the next type. The mouse wheel works normally outside grenade handling, including in the inventory.
 - **Grenade key** — press your bound grenade key (default **G**) to draw a grenade. Press it again while holding one to switch to the next type.
 
 ### Preview the throw and choose what happens next
 
-Enable **Grenade trajectory preview** to see an amber arc while aiming. The line begins after one third of the flight path or after 1.5 metres, whichever comes first. The glow marks the predicted first impact. If the fuse runs out in flight, the preview ends there.
+Enable **Grenade trajectory preview** to see the arc while aiming. It shifts from warm amber in shadows to vivid orange against bright backgrounds. The small glow marks the predicted first contact. The preview ends there, before any bounce or slide.
 
-<img src="docs/images/grenade-trajectory-preview.png" alt="Amber grenade flight path ending in a glow at the predicted first impact in the Hideout" width="510">
+| Daylight | Darkness |
+| --- | --- |
+| ![Orange arc against a bright sky](docs/images/grenade-trajectory-preview.png) | ![Amber arc at night](docs/images/grenade-trajectory-night.png) |
 
 With **Next grenade** selected, throwing automatically draws another grenade of the same type while one is available. If that type runs out, the mod draws the next available type. Choose **Previous equipment** to return to the last item you held before the grenade. You also return to that item when no grenades are available.
 
@@ -54,7 +52,18 @@ Open **Settings → Gameplay → Grenade Settings**, directly below **Immersion 
 - **Amber weapon wheel highlight** — **On** (default) uses the amber background for highlighted grenade and weapon entries. **Off** restores the game's original highlight.
 - **Grenade trajectory preview** — **On** shows the arc while aiming. The preview is **Off** by default.
 
-<img src="docs/images/grenade-settings.png" alt="Grenade Settings in the Gameplay tab showing all four mod options" width="740">
+### Experimental sliders
+
+Both sliders are **experimental**. Changes apply to the next throw and are saved between sessions.
+
+| Setting | Default | Lower values |
+| --- | ---: | --- |
+| Bounciness | 85% | Reduce the bounce after impact |
+| Sliding | 60% | Reduce sliding after impact |
+
+**100% restores the original game value for each slider.** Set both to 100% to keep the original behaviour while using the wheel and preview.
+
+<img src="docs/images/grenade-settings.png" alt="Grenade Settings in the Gameplay tab showing the preview enabled and both experimental sliders" width="740">
 
 ## Project information
 

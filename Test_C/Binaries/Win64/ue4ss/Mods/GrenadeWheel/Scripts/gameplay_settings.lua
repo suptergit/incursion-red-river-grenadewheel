@@ -12,15 +12,22 @@ local options = {
     {key = "add_to_wheel", labels = {"wheelLabel", "on", "off"}, ids = {"on", "off"}},
     {key = "amber_wheel_highlight", labels = {"wheelHighlightLabel", "on", "off"}, ids = {"on", "off"}},
     {key = "trajectory_preview", labels = {"trajectoryLabel", "on", "off"}, ids = {"on", "off"}},
+    {key = "bounciness_percent", labels = {"bounciness"}, slider = true},
+    {key = "friction_percent", labels = {"friction"}, slider = true},
 }
-local choices = {NEXT, "on", "on", "off"}
+local choices = {NEXT, "on", "on", "off", 85, 60}
 local file = io.open(settingsPath, "rb")
 if file then
     for line in file:lines() do
         local key, value = line:match("^%s*([%w_]+)%s*=%s*([%w_]+)%s*$")
         for index, option in ipairs(options) do
-            if key == option.key and (value == option.ids[1] or value == option.ids[2]) then
-                choices[index] = value
+            if key == option.key then
+                if option.slider then
+                    local percent = value:match("^%d+$") and tonumber(value)
+                    if percent and percent <= 100 then choices[index] = percent end
+                elseif value == option.ids[1] or value == option.ids[2] then
+                    choices[index] = value
+                end
             end
         end
     end
@@ -61,6 +68,15 @@ function settings.showTrajectory()
     return choices[4] == "on"
 end
 
+function settings.bouncinessScale()
+    return choices[5] / 100
+end
+
+-- Keep the original preference key so existing slider settings carry over.
+function settings.slidingScale()
+    return choices[6] / 100
+end
+
 function settings.localizedStrings(defaultObject)
     local general = defaultObject("/Script/Test_C.GeneralFunctionLibrary")
     local language = general:GetGameLanguage():ToString():lower()
@@ -80,8 +96,21 @@ function settings.install(asObject, defaultObject)
     local library
     local lastError
 
+    local function showSliderValue(row, selected)
+        row.SliderProgress:SetPercent(selected / 100)
+        local text = asObject(row.ValueTxt)
+        if text then text:SetText(FText(tostring(selected))) end
+    end
+
     local function selectMode(record, selected)
-        record.switcher:SetSwitcherIndex(selected == record.option.ids[1] and 0 or 1)
+        if record.slider then
+            -- The slider displays whole percentages. Only the progress bar
+            -- takes a normalized value.
+            record.slider:SetValue(selected)
+            showSliderValue(record.row, selected)
+        else
+            record.switcher:SetSwitcherIndex(selected == record.option.ids[1] and 0 or 1)
+        end
         record.selected = selected
     end
 
@@ -89,20 +118,22 @@ function settings.install(asObject, defaultObject)
     -- stamina and health setting.
     local function configure(record, strings)
         local option = record.option
-        local buttons = {}
-        for index, id in ipairs(option.ids) do
-            buttons[index] = {
-                ButtonType = record.buttonType,
-                ButtonClass = record.buttonClass,
-                ID = FName(id),
-                Text = FText(strings[option.labels[index + 1]] or languages.en[option.labels[index + 1]]),
-                bEnabled = true,
-            }
+        if not record.slider then
+            local buttons = {}
+            for index, id in ipairs(option.ids) do
+                buttons[index] = {
+                    ButtonType = record.buttonType,
+                    ButtonClass = record.buttonClass,
+                    ID = FName(id),
+                    Text = FText(strings[option.labels[index + 1]] or languages.en[option.labels[index + 1]]),
+                    bEnabled = true,
+                }
+            end
+            local switcher = record.switcher
+            switcher.DefaultIndex = choices[record.index] == option.ids[1] and 0 or 1
+            switcher.SwitchersSetup = buttons
+            switcher:SetupSwitchers()
         end
-        local switcher = record.switcher
-        switcher.DefaultIndex = choices[record.index] == option.ids[1] and 0 or 1
-        switcher.SwitchersSetup = buttons
-        switcher:SetupSwitchers()
         selectMode(record, choices[record.index])
         record.row.Title = FText(strings[option.labels[1]] or languages.en[option.labels[1]])
         record.row.LabelText:SetText(record.row.Title)
@@ -200,23 +231,31 @@ function settings.install(asObject, defaultObject)
                             record = nil
                             local setup = template.W_IRR_Setting_Switcher.SwitchersSetup
                             local style = #setup > 0 and setup[1]
-                            local row = style and asObject(library:Create(panel, template:GetClass(), owner))
+                            local model = option.slider and asObject(panel.ViewmodelFOV) or template
+                            local row = (option.slider or style) and asObject(library:Create(panel, model:GetClass(), owner))
                             if row then
-                                row.BarType = template.BarType
+                                row.BarType = model.BarType
                                 row.LabelContainerWidth = template.LabelContainerWidth
                                 row.DescriptionText = FText("")
                                 if addAfter(parent, anchor, row) then
-                                    row.TypeSwitcher:SetActiveWidgetIndex(template.TypeSwitcher:GetActiveWidgetIndex())
+                                    row.TypeSwitcher:SetActiveWidgetIndex(model.TypeSwitcher:GetActiveWidgetIndex())
                                     record = {row = row, switcher = row.W_IRR_Setting_Switcher,
-                                        buttonType = style.ButtonType, buttonClass = style.ButtonClass,
+                                        buttonType = style and style.ButtonType, buttonClass = style and style.ButtonClass,
                                         option = option, index = index}
+                                    if option.slider then
+                                        record.slider = row.SliderWidget
+                                        row.MinSliderRange, row.MaxSliderRange = 0, 100
+                                        record.slider:SetMinValue(0)
+                                        record.slider:SetMaxValue(100)
+                                        record.slider:SetStepSize(1)
+                                    end
                                     records.options[index] = record
                                 end
                             end
                         end
                         if record then
                             anchor = record.row
-                            if record.strings ~= strings or record.switcher:GetSwitcherCount() ~= 2 then
+                            if record.strings ~= strings or (not record.slider and record.switcher:GetSwitcherCount() ~= 2) then
                                 configure(record, strings)
                             end
                             local label = strings[option.labels[1]] or languages.en[option.labels[1]]
@@ -225,8 +264,10 @@ function settings.install(asObject, defaultObject)
                             end
                             -- UMG returns a zero-based index. Resolve the saved ID
                             -- through the option table to preserve its exact spelling.
-                            local selected = option.ids[record.switcher:GetActiveSwitcherIndex() + 1]
+                            local selected = record.slider and math.floor(record.slider:GetValue() + 0.5)
+                                or option.ids[record.switcher:GetActiveSwitcherIndex() + 1]
                             if selected and selected ~= record.selected then
+                                if record.slider then showSliderValue(record.row, selected) end
                                 changed[index] = selected
                                 record.selected = selected
                             end
