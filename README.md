@@ -1,14 +1,16 @@
+![GrenadeWheel banner](docs/images/GrenadeWheel-Header.png)
+
 # GrenadeWheel for Incursion Red River
 
 Select grenades from the weapon attachment wheel, cycle them with the mouse wheel, and preview their flight while aiming.
 
 ## Tested game version
 
-GrenadeWheel 1.11 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
+GrenadeWheel 1.11.1 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
 
 ## Install on Windows or Linux
 
-1. Use the `Incursion-Red-River-GrenadeWheel-*-with-UE4SS.zip` for the version you want to install. Published builds are available on the [releases page](https://github.com/suptergit/incursion-red-river-grenadewheel/releases). The ZIP includes UE4SS 4.0.0.
+1. Choose one package from [Releases](https://github.com/suptergit/incursion-red-river-grenadewheel/releases/latest). Choose **with UE4SS** for a fresh installation or **without UE4SS** if you already have UE4SS 4.0.0 installed.
 2. In Steam, right-click **Incursion Red River** and choose **Manage → Browse local files**.
 3. Extract the ZIP into the folder that opens (`PROJECT QUARANTINE`). Merge the `Test_C` folders if prompted. When updating GrenadeWheel, replace its existing files.
 4. **Windows:** Launch the game normally.  
@@ -26,7 +28,9 @@ When upgrading, merge the entire `Test_C` folder, including `Content`. Your save
 
 ### Choose and switch grenade types
 
-Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If you have two or more of that type available, the count appears in the bottom-right corner and updates after throws and inventory transfers. If space is limited, grouped entries such as **Explosive grenades** open a submenu. The amber background shows which entry is currently highlighted.
+Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If you have two or more of that type available, the count appears in the bottom-right corner and updates after throws and inventory transfers. If space is limited, grouped entries such as **Explosive grenades** open a submenu. With **Amber weapon wheel highlight** enabled, the selected grenade also gets a subtle amber outline. Other wheel actions keep their usual highlight.
+
+![Selected RGO entry with two available](docs/images/wheel-day.png)
 
 <img src="docs/images/weapon-attachment-wheel.png" alt="Weapon attachment wheel with counts for gas and smoke grenades alongside the original weapon actions" width="850">
 
@@ -40,6 +44,8 @@ Enable **Grenade trajectory preview** to see the arc while aiming. It shifts fro
 | Daylight | Darkness |
 | --- | --- |
 | ![Orange arc against a bright sky](docs/images/grenade-trajectory-preview.png) | ![Amber arc at night](docs/images/grenade-trajectory-night.png) |
+
+![Daylight preview over a truck](docs/images/arc-truck.png)
 
 With **Next grenade** selected, throwing automatically draws another grenade of the same type while one is available. If that type runs out, the mod draws the next available type. Choose **Previous equipment** to return to the last item you held before the grenade. You also return to that item when no grenades are available.
 
@@ -72,4 +78,4 @@ See the [changelog](CHANGELOG.md) for version history and the [contribution guid
 ## Credits
 
 - **Codex** — contributor to mod development and documentation.
-- **UE4SS contributors** — the release ZIP includes UE4SS 4.0.0 and its license. [UE4SS 4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)
+- **UE4SS contributors** — the bundled ZIP includes UE4SS 4.0.0 and its license. [UE4SS 4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1 — 2026-12-15
+
+- With **Amber weapon wheel highlight** enabled, the selected grenade now has a subtle amber outline around its existing highlight. Other wheel actions are unchanged.
+- Choose between a full download with UE4SS and a mod-only download for existing UE4SS installations.
+
 ## 1.11 — 2026-12-13
 
 ### Throw preview
