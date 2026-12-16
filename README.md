@@ -34,7 +34,7 @@ GrenadeWheel 1.12 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The 
 
 Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If you have two or more of that type available, the count appears in the bottom-right corner and updates after throws and inventory transfers. If space is limited, grouped entries such as **Explosive grenades** open a submenu. With **Amber weapon wheel highlight** enabled, the selected tile gets a stronger amber background.
 
-![Weapon wheel and grenade quantity display](docs/images/weapon-attachment-wheel.png)
+![Weapon wheel in daylight with two RGO grenades available](docs/images/wheel-day.png)
 
 <img src="docs/images/weapon-attachment-wheel.png" alt="Weapon attachment wheel with counts for gas and smoke grenades alongside the original weapon actions" width="850">
 
