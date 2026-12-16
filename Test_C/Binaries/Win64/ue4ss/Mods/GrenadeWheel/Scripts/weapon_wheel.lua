@@ -1,4 +1,3 @@
-local scriptsDirectory = assert(debug.getinfo(1, "S").source:match("^@(.*[/\\])"))
 -- Extend the stock attachment wheel while leaving its weapon actions in place.
 local wheelClass = "W_AttachmentWheel_C"
 local wheelPath = "/Game/ThirdParty/GenericRadialMenus/Templates/W_AttachmentWheel." .. wheelClass .. ":"
@@ -7,7 +6,7 @@ local wheelAbilityTag = "Character.Abilities.Active.AttachmentMenuOpen"
 local stockIconRoot = "/Game/ThirdParty/UltimateShooterKit/USK/UserInterface/Textures/Weapons/"
 -- Blueprint struct fields use their generated names in UE4SS reflection.
 local highlightColorField = "HighlightColor_7_FCF133C849CA59F3A456E984F1122433"
-local highlightTint = {R = 0.57, G = 0.445, B = 0.255, A = 0.88}
+local highlightTint = {R = 1.0, G = 0.70, B = 0.26, A = 1.0}
 
 -- The game identifies these definitions individually rather than by a shared frag tag.
 local explosiveDefinitions = {["ID_F-1_Hand_Grenade"] = true, ID_M67 = true, ID_RGO_Grenade = true}
@@ -72,66 +71,9 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
     local nextLookup = 0
     local wheelOwner, candidates = nil, {}
 
-    local outlineTexture, outlineUnavailable
-    local function clearOutline(state)
-        local outline = state and asObject(state.outline)
-        if outline then outline:RemoveFromParent() end
-        if state then state.outlinedIcon = nil end
-    end
-
-    local function updateOutline(state)
-        local index = state.ring.Index + 1
-        local children = state.ring.Children
-        local icon = index > 0 and index <= #children and asObject(children[index])
-        local address = icon and icon:GetAddress() or nil
-        local selected = false
-        if address and settings.useAmberWheelHighlight() then
-            for _, record in ipairs(state.icons) do
-                local widget = asObject(record.widget)
-                if widget and widget:GetAddress() == address then selected = true break end
-            end
-        end
-        if not selected then
-            if state.outlinedIcon then clearOutline(state) end
-            return
-        end
-        if address == state.outlinedIcon then return end
-        clearOutline(state)
-        if not icon or icon:GetClass():GetFName():ToString() ~= "UMG_BasicRadialIcon_C" then return end
-
-        -- The stock weapon and grenade icons use the same overlay. Move one
-        -- non-interactive outline as the native selection changes.
-        local sizer = asObject(icon.Sizer)
-        local overlay = sizer and asObject(sizer:GetParent())
-        if not overlay or overlay:GetClass():GetFName():ToString() ~= "Overlay" then return end
-        local outline = asObject(state.outline)
-        if not outline then
-            if not asObject(outlineTexture) then
-                local rendering = defaultObject("/Script/Engine.KismetRenderingLibrary")
-                outlineTexture = asObject(rendering:ImportFileAsTexture2D(state.wheel,
-                    scriptsDirectory .. "wheel-selection.png"))
-                if not outlineTexture then error("Could not load the weapon wheel outline") end
-            end
-            local class = StaticFindObject("/Script/UMG.Image")
-            outline = asObject(StaticConstructObject(class, state.wheel))
-            if not outline then error("Could not create the weapon wheel outline") end
-            outline:SetBrushFromTexture(outlineTexture, false)
-            outline:SetRenderOpacity(0.5)
-            outline:SetVisibility(3) -- HitTestInvisible
-            state.outline = outline
-        end
-        local slot = asObject(overlay:AddChildToOverlay(outline))
-        if slot then
-            slot:SetHorizontalAlignment(0) -- Fill
-            slot:SetVerticalAlignment(0)
-            state.outlinedIcon = address
-        end
-    end
-
     -- The game can reuse wheel icons. Restore each icon's own color when
     -- the option is disabled or this wheel session ends.
     local function restoreHighlights(state)
-        clearOutline(state)
         if not state then return end
         for _, record in pairs(state.highlightColors) do
             local icon = asObject(record.icon)
@@ -165,7 +107,6 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
     end
 
     local function removeEntries(state)
-        clearOutline(state)
         for index = #state.icons, 1, -1 do
             local widget = asObject(state.icons[index].widget)
             if widget then
@@ -399,14 +340,6 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
                 state.refreshAt = now + 0.15
                 refresh(state, game, pawn)
                 tintHighlights(state)
-            end
-            if not outlineUnavailable then
-                local ok, err = pcall(updateOutline, state)
-                if not ok then
-                    outlineUnavailable = true
-                    pcall(clearOutline, state)
-                    print("[GrenadeWheel] Wheel outline unavailable: " .. tostring(err) .. "\n")
-                end
             end
             return
         end

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12 — 2026-12-16
+
+- The weapon wheel uses a stronger amber background for the selected tile. The extra outline around selected grenades has been removed.
+- Updated upgrade instructions to remove old GrenadeWheel files and preserve settings.ini.
+
 ## 1.11.1 — 2026-12-15
 
 - With **Amber weapon wheel highlight** enabled, the selected grenade now has a subtle amber outline around its existing highlight. Other wheel actions are unchanged.

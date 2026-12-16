@@ -6,13 +6,13 @@ Select grenades from the weapon attachment wheel, cycle them with the mouse whee
 
 ## Tested game version
 
-GrenadeWheel 1.11.1 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
+GrenadeWheel 1.12 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
 
 ## Install on Windows or Linux
 
 1. Choose one package from [Releases](https://github.com/suptergit/incursion-red-river-grenadewheel/releases/latest). Choose **with UE4SS** for a fresh installation or **without UE4SS** if you already have UE4SS 4.0.0 installed.
 2. In Steam, right-click **Incursion Red River** and choose **Manage → Browse local files**.
-3. Extract the ZIP into the folder that opens (`PROJECT QUARANTINE`). Merge the `Test_C` folders if prompted. When updating GrenadeWheel, replace its existing files.
+3. Extract the ZIP into the folder that opens (`PROJECT QUARANTINE`). Merge the `Test_C` folders if prompted. For upgrades, follow the cleanup steps below before extracting.
 4. **Windows:** Launch the game normally.  
    **Linux (Steam Proton):** Open **Properties → Launch Options** and enter:
 
@@ -22,15 +22,19 @@ GrenadeWheel 1.11.1 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. Th
 
    If you already have launch options, put only `WINEDLLOVERRIDES="dwmapi=n,b"` before the existing command and keep your existing `%command%`.
 
-When upgrading, merge the entire `Test_C` folder, including `Content`. Your saved settings are preserved.
+### Updating from an earlier version
+
+1. Close the game and back up `settings.ini` from `Test_C/Binaries/Win64/ue4ss/Mods/GrenadeWheel/` if present.
+2. Delete the old `GrenadeWheel` mod folder and any old `GrenadeWheel_AdaptiveAmber_P.pak` in `Test_C/Content/Paks/~mods/` or directly in `Test_C/Content/Paks/`. Keep other mods and game PAKs in place.
+3. Extract one 1.12 ZIP into the game folder, merge `Test_C`, and restore `settings.ini` in the new `GrenadeWheel` folder.
 
 ## Using GrenadeWheel in game
 
 ### Choose and switch grenade types
 
-Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If you have two or more of that type available, the count appears in the bottom-right corner and updates after throws and inventory transfers. If space is limited, grouped entries such as **Explosive grenades** open a submenu. With **Amber weapon wheel highlight** enabled, the selected grenade also gets a subtle amber outline. Other wheel actions keep their usual highlight.
+Open the **weapon attachment wheel** with the middle mouse button and select a grenade to draw it. Each available type gets one entry after the weapon functions. If you have two or more of that type available, the count appears in the bottom-right corner and updates after throws and inventory transfers. If space is limited, grouped entries such as **Explosive grenades** open a submenu. With **Amber weapon wheel highlight** enabled, the selected tile gets a stronger amber background.
 
-![Selected RGO entry with two available](docs/images/wheel-day.png)
+![Weapon wheel and grenade quantity display](docs/images/weapon-attachment-wheel.png)
 
 <img src="docs/images/weapon-attachment-wheel.png" alt="Weapon attachment wheel with counts for gas and smoke grenades alongside the original weapon actions" width="850">
 
