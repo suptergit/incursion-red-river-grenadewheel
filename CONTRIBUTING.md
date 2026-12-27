@@ -15,6 +15,8 @@ The Lua source is under `Test_C/Binaries/Win64/ue4ss/Mods/GrenadeWheel/Scripts/`
 | `trajectory_world.lua` | Provides the fallback preview. |
 | `grenade_physics.lua` | Applies the experimental bounce and sliding settings. |
 
+`tools/material/` contains the shader (`amber.hlsl`) and the Unreal Engine 5.6 script that builds the material in the PAK. The parameter names and point count must match `amber_pass.lua`.
+
 The empty `enabled.txt` at the root of the mod enables it in UE4SS. Keep comments focused on the game assumptions, reflected fields, and event ordering that are necessary to maintain the code.
 
 ## Testing

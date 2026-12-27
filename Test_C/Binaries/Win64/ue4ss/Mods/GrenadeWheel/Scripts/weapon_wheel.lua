@@ -203,6 +203,9 @@ return function(asObject, defaultObject, settings, getInventory, quickGrenades, 
     end
 
     local function refresh(state, game, pawn)
+        -- The game can reload this blueprint class between maps.
+        iconClass = asObject(iconClass) or asObject(StaticFindObject(iconPath))
+        if not iconClass then return end
         local inventory = getInventory(game, pawn)
         local items = inventory and quickGrenades(inventory) or {}
         local strings = settings.localizedStrings(defaultObject)

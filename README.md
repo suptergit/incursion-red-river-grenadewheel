@@ -64,7 +64,7 @@ Open **Settings → Gameplay → Grenade Settings**, directly below **Immersion 
 
 ### Experimental sliders
 
-Both sliders are **experimental**. Changes apply to the next throw and are saved between sessions.
+Both sliders are **experimental**. They affect only grenades you throw. Changes apply to the next throw and are saved between sessions.
 
 | Setting | Default | Lower values |
 | --- | ---: | --- |

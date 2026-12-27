@@ -53,6 +53,8 @@ local equipmentPawnAddress
 local lastWorldAddress, inMainMenu
 
 local function getAssets()
+    -- The game can unload blueprint assets that only Lua refers to.
+    if assets and not valid(assets.useGadget) then assets = nil end
     if not assets then
         local useGadget = LoadAsset(
             "/Game/Blueprints/InventorySystem/Objects/ItemActions/IA_UseGadget.IA_UseGadget_C")
@@ -453,7 +455,7 @@ local function finishSwitch(game, pawn, equipment, heldItem)
         return
     end
 
-    if equipment:IsSwapping() then return end
+    if equipment:IsSwapping() or (request.afterMenu and equipment:IsHandsLocked()) then return end
     pendingSwitch = nil
     if valid(heldItem.ItemDefinition) or equipment:IsSwapQueued(true)
         or equipment:IsHandsLocked() or isThrowing(game, pawn) then
@@ -522,6 +524,18 @@ local function clearPending()
     localThrowContext = nil
 end
 
+-- The holster may already be under way when a menu opens. Keep the requested
+-- grenade so closing the menu does not leave the player empty-handed.
+local function suspendForMenu(now)
+    local request = pendingSwitch
+    clearPending()
+    if request then
+        request.deadline = now + 5
+        request.afterMenu = true
+        pendingSwitch = request
+    end
+end
+
 -- Run on the game thread. Suspend input capture in menus and reset
 -- equipment history when the controlled pawn changes.
 local function update()
@@ -539,6 +553,7 @@ local function update()
         inMainMenu = world:GetFullName():find("/Game/Maps/Gameplay/LVL_Menu.", 1, true) ~= nil
         clearPending()
         clearWheel()
+        assets = nil
     end
     if inMainMenu then return end
 
@@ -550,8 +565,13 @@ local function update()
         local wheelPawn = asObject(controller:K2_GetPawn())
         if wheelPawn then updateWeaponWheel(game, wheelPawn) end
     end
-    if not valid(controller) or controller.bShowMouseCursor or game.gameplay:IsGamePaused(viewport) then
+    if not valid(controller) then
         clearPending()
+        clearWheel()
+        return
+    end
+    if controller.bShowMouseCursor or game.gameplay:IsGamePaused(viewport) then
+        suspendForMenu(game.gameplay:GetRealTimeSeconds(viewport))
         clearWheel()
         return
     end
@@ -630,6 +650,16 @@ LoopInGameThreadAfterFrames(1, function()
         end
     end
 end)
-gameplaySettings.install(asObject, defaultObject)
-dofile(scriptsDirectory .. "grenade_physics.lua")(asObject, gameplaySettings)
-print("[GrenadeWheel] 1.12 loaded\n")
+
+-- Test build: record which thread delivers the object notifications.
+local reportedThreads = {}
+local function reportThread(source)
+    if type(IsInGameThread) ~= "function" then return end
+    local key = source .. " notification on game thread: " .. tostring(IsInGameThread())
+    if reportedThreads[key] then return end
+    reportedThreads[key] = true
+    print("[GrenadeWheel] " .. key .. "\n")
+end
+gameplaySettings.install(asObject, defaultObject, reportThread)
+dofile(scriptsDirectory .. "grenade_physics.lua")(asObject, defaultObject, gameplaySettings, reportThread)
+print("[GrenadeWheel] 1.12.1-test loaded\n")

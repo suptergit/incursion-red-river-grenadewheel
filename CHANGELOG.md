@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — test build 1.12.1
+
+- With night vision active, the throw preview uses a muted orange line with a subtle contrast edge.
+- **Bounciness** and **Sliding** now affect only grenades you throw. Grenades thrown by others keep their original behaviour.
+- Opening the inventory or another menu while switching grenades no longer leaves you empty-handed. The switch completes once the menu closes.
+- The throw preview recovers from a temporary error after a respawn or map change.
+- Settings no longer risk returning to an earlier choice when the game rebuilds the menu.
+- Game assets are checked and refreshed after map changes to reduce the risk of crashes.
+
 ## 1.12 — 2026-12-16
 
 - The weapon wheel uses a stronger amber background for the selected tile. The extra outline around selected grenades has been removed.

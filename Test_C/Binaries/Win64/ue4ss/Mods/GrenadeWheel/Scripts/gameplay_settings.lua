@@ -89,7 +89,7 @@ function settings.localizedStrings(defaultObject)
     return strings
 end
 
-function settings.install(asObject, defaultObject)
+function settings.install(asObject, defaultObject, reportThread)
     local UEHelpers = require("UEHelpers")
     local recordsByPanel, panels = {}, {}
     local initialized
@@ -102,7 +102,16 @@ function settings.install(asObject, defaultObject)
         if text then text:SetText(FText(tostring(selected))) end
     end
 
+    -- The game returns to DefaultIndex when it rebuilds a switcher. Keep it
+    -- current so a rebuild cannot restore and save an earlier choice.
+    local function rememberDefault(record, selected)
+        if not record.slider then
+            record.switcher.DefaultIndex = selected == record.option.ids[1] and 0 or 1
+        end
+    end
+
     local function selectMode(record, selected)
+        rememberDefault(record, selected)
         if record.slider then
             -- The slider displays whole percentages. Only the progress bar
             -- takes a normalized value.
@@ -126,6 +135,7 @@ function settings.install(asObject, defaultObject)
                     ButtonClass = record.buttonClass,
                     ID = FName(id),
                     Text = FText(strings[option.labels[index + 1]] or languages.en[option.labels[index + 1]]),
+                    ToolTip = FText(""),
                     bEnabled = true,
                 }
             end
@@ -190,7 +200,8 @@ function settings.install(asObject, defaultObject)
         return records.header
     end
 
-    local function rememberPanel(panel)
+    local function rememberPanel(panel, notified)
+        if notified then reportThread("Settings") end
         if asObject(panel) and not panel:GetFullName():find("Default__", 1, true) then
             panels[panel:GetAddress()] = panel
         end
@@ -198,7 +209,8 @@ function settings.install(asObject, defaultObject)
 
     if NotifyOnNewObject then
         NotifyOnNewObject(
-            "/Game/Blueprints/UICore/Widgets/Settings/WB_GameplaySettings.WB_GameplaySettings_C", rememberPanel)
+            "/Game/Blueprints/UICore/Widgets/Settings/WB_GameplaySettings.WB_GameplaySettings_C",
+            function(panel) rememberPanel(panel, true) end)
     end
 
     local function update()
@@ -268,6 +280,7 @@ function settings.install(asObject, defaultObject)
                                 or option.ids[record.switcher:GetActiveSwitcherIndex() + 1]
                             if selected and selected ~= record.selected then
                                 if record.slider then showSliderValue(record.row, selected) end
+                                rememberDefault(record, selected)
                                 changed[index] = selected
                                 record.selected = selected
                             end

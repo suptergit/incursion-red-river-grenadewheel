@@ -177,12 +177,19 @@ return function(asObject, defaultObject, settings)
         for index = 1, #path do points[index] = vector(path[index]) end
         local samples = samplePath(points, hasImpact and vector(hit.ImpactPoint) or nil)
         if not samples then return hide() end
-        amber.show(pawn, samples, hasImpact)
+        amber.show(pawn, samples, hasImpact, now)
     end
 
     -- Keep the previous 3D renderer available if the material cannot load.
-    local fallback
+    -- Try the material again after a respawn or map change, up to three times.
+    local fallback, failedPawn
+    local retries = 3
     return function(controller, pawn, ability, now)
+        if fallback and ability and retries > 0 and pawn:GetAddress() ~= failedPawn then
+            fallback()
+            fallback, heldPhysics = nil, nil
+            retries = retries - 1
+        end
         if fallback then return fallback(controller, pawn, ability, now) end
         if not ability or not settings.showTrajectory() then
             aimAbility, aimStage, leftAim, heldPhysics = nil, nil, nil, nil
@@ -193,6 +200,7 @@ return function(asObject, defaultObject, settings)
             print("[GrenadeWheel] Adaptive Amber fallback: " .. tostring(err) .. "\n")
             hide()
             amber.destroy()
+            failedPawn = pawn:GetAddress()
             fallback = dofile(scriptsDirectory .. "trajectory_world.lua")(asObject, defaultObject, settings)
             return fallback(controller, pawn, ability, now)
         end
