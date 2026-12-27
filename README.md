@@ -6,7 +6,7 @@ Select grenades from the weapon attachment wheel, cycle them with the mouse whee
 
 ## Tested game version
 
-GrenadeWheel 1.12 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
+GrenadeWheel 1.12.1 targets **Incursion Red River 1.4.1.1** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
 
 ## Install on Windows or Linux
 
@@ -26,7 +26,7 @@ GrenadeWheel 1.12 targets **Incursion Red River 1.4.0.5** with UE4SS 4.0.0. The 
 
 1. Close the game and back up `settings.ini` from `Test_C/Binaries/Win64/ue4ss/Mods/GrenadeWheel/` if present.
 2. Delete the old `GrenadeWheel` mod folder and any old `GrenadeWheel_AdaptiveAmber_P.pak` in `Test_C/Content/Paks/~mods/` or directly in `Test_C/Content/Paks/`. Keep other mods and game PAKs in place.
-3. Extract one 1.12 ZIP into the game folder, merge `Test_C`, and restore `settings.ini` in the new `GrenadeWheel` folder.
+3. Extract one 1.12.1 ZIP into the game folder, merge `Test_C`, and restore `settings.ini` in the new `GrenadeWheel` folder.
 
 ## Using GrenadeWheel in game
 
@@ -43,7 +43,7 @@ Open the **weapon attachment wheel** with the middle mouse button and select a g
 
 ### Preview the throw and choose what happens next
 
-Enable **Grenade trajectory preview** to see the arc while aiming. It shifts from warm amber in shadows to vivid orange against bright backgrounds. The small glow marks the predicted first contact. The preview ends there, before any bounce or slide.
+Enable **Grenade trajectory preview** to see the arc while aiming. It shifts from warm amber in shadows to vivid orange against bright backgrounds. With night vision active, it uses a muted orange with a subtle contrast edge. The small glow marks the predicted first contact. The preview ends there, before any bounce or slide.
 
 | Daylight | Darkness |
 | --- | --- |

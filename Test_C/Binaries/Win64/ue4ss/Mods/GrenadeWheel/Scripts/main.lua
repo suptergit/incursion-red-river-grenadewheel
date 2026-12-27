@@ -650,16 +650,6 @@ LoopInGameThreadAfterFrames(1, function()
         end
     end
 end)
-
--- Test build: record which thread delivers the object notifications.
-local reportedThreads = {}
-local function reportThread(source)
-    if type(IsInGameThread) ~= "function" then return end
-    local key = source .. " notification on game thread: " .. tostring(IsInGameThread())
-    if reportedThreads[key] then return end
-    reportedThreads[key] = true
-    print("[GrenadeWheel] " .. key .. "\n")
-end
-gameplaySettings.install(asObject, defaultObject, reportThread)
-dofile(scriptsDirectory .. "grenade_physics.lua")(asObject, defaultObject, gameplaySettings, reportThread)
-print("[GrenadeWheel] 1.12.1-test loaded\n")
+gameplaySettings.install(asObject, defaultObject)
+dofile(scriptsDirectory .. "grenade_physics.lua")(asObject, defaultObject, gameplaySettings)
+print("[GrenadeWheel] 1.12.1 loaded\n")

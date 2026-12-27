@@ -89,7 +89,7 @@ function settings.localizedStrings(defaultObject)
     return strings
 end
 
-function settings.install(asObject, defaultObject, reportThread)
+function settings.install(asObject, defaultObject)
     local UEHelpers = require("UEHelpers")
     local recordsByPanel, panels = {}, {}
     local initialized
@@ -200,8 +200,7 @@ function settings.install(asObject, defaultObject, reportThread)
         return records.header
     end
 
-    local function rememberPanel(panel, notified)
-        if notified then reportThread("Settings") end
+    local function rememberPanel(panel)
         if asObject(panel) and not panel:GetFullName():find("Default__", 1, true) then
             panels[panel:GetAddress()] = panel
         end
@@ -209,8 +208,7 @@ function settings.install(asObject, defaultObject, reportThread)
 
     if NotifyOnNewObject then
         NotifyOnNewObject(
-            "/Game/Blueprints/UICore/Widgets/Settings/WB_GameplaySettings.WB_GameplaySettings_C",
-            function(panel) rememberPanel(panel, true) end)
+            "/Game/Blueprints/UICore/Widgets/Settings/WB_GameplaySettings.WB_GameplaySettings_C", rememberPanel)
     end
 
     local function update()

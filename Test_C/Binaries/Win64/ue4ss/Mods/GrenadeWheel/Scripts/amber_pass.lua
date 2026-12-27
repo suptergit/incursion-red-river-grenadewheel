@@ -96,7 +96,6 @@ return function(asObject, defaultObject, transform)
         if mode ~= lastVisionMode then
             instance:SetScalarParameterValue(nightVisionName, mode)
             lastVisionMode = mode
-            print("[GrenadeWheel] NVG preview mode: " .. tostring(mode) .. "\n")
         end
         pass.bEnabled = true
     end

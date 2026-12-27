@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — test build 1.12.1
+## 1.12.1 — 2026-12-27
 
 - With night vision active, the throw preview uses a muted orange line with a subtle contrast edge.
 - **Bounciness** and **Sliding** now affect only grenades you throw. Grenades thrown by others keep their original behaviour.
