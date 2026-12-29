@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — test build 1.12.2
+
+- The **Bounciness** and **Sliding** sliders now use the same colour as the game's own sliders instead of green.
+
 ## 1.12.1 — 2026-12-27
 
 - With night vision active, the throw preview uses a muted orange line with a subtle contrast edge.

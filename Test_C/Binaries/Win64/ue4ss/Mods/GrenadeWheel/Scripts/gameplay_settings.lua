@@ -102,6 +102,23 @@ function settings.install(asObject, defaultObject)
         if text then text:SetText(FText(tostring(selected))) end
     end
 
+    -- A new row starts with the blueprint's green fill. The game recolors its own
+    -- sliders later, so keep following the native row instead of copying once.
+    local colorReports = 0
+    local function matchSliderColor(row, model)
+        local progress = asObject(row.SliderProgress)
+        local source = model and asObject(model.SliderProgress)
+        if not progress or not source then return end
+        local from, to = source.FillColorAndOpacity, progress.FillColorAndOpacity
+        local color = {R = from.R, G = from.G, B = from.B, A = from.A}
+        if color.R == to.R and color.G == to.G and color.B == to.B and color.A == to.A then return end
+        -- Test build: show which colors were found.
+        colorReports = colorReports + 1
+        if colorReports <= 8 then print(("[GrenadeWheel] Slider color %.3f/%.3f/%.3f/%.3f -> %.3f/%.3f/%.3f/%.3f\n"):format(
+            to.R, to.G, to.B, to.A, color.R, color.G, color.B, color.A)) end
+        progress:SetFillColorAndOpacity(color)
+    end
+
     -- The game returns to DefaultIndex when it rebuilds a switcher. Keep it
     -- current so a rebuild cannot restore and save an earlier choice.
     local function rememberDefault(record, selected)
@@ -268,6 +285,7 @@ function settings.install(asObject, defaultObject)
                             if record.strings ~= strings or (not record.slider and record.switcher:GetSwitcherCount() ~= 2) then
                                 configure(record, strings)
                             end
+                            if record.slider then matchSliderColor(record.row, asObject(panel.ViewmodelFOV)) end
                             local label = strings[option.labels[1]] or languages.en[option.labels[1]]
                             if record.row.LabelText:GetText():ToString() ~= label then
                                 record.row.LabelText:SetText(FText(label))
