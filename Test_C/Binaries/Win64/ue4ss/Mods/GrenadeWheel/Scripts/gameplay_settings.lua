@@ -104,7 +104,6 @@ function settings.install(asObject, defaultObject)
 
     -- A new row starts with the blueprint's green fill. The game recolors its own
     -- sliders later, so keep following the native row instead of copying once.
-    local colorReports = 0
     local function matchSliderColor(row, model)
         local progress = asObject(row.SliderProgress)
         local source = model and asObject(model.SliderProgress)
@@ -112,10 +111,6 @@ function settings.install(asObject, defaultObject)
         local from, to = source.FillColorAndOpacity, progress.FillColorAndOpacity
         local color = {R = from.R, G = from.G, B = from.B, A = from.A}
         if color.R == to.R and color.G == to.G and color.B == to.B and color.A == to.A then return end
-        -- Test build: show which colors were found.
-        colorReports = colorReports + 1
-        if colorReports <= 8 then print(("[GrenadeWheel] Slider color %.3f/%.3f/%.3f/%.3f -> %.3f/%.3f/%.3f/%.3f\n"):format(
-            to.R, to.G, to.B, to.A, color.R, color.G, color.B, color.A)) end
         progress:SetFillColorAndOpacity(color)
     end
 

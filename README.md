@@ -6,7 +6,7 @@ Select grenades from the weapon attachment wheel, cycle them with the mouse whee
 
 ## Tested game version
 
-GrenadeWheel 1.12.1 targets **Incursion Red River 1.4.1.1** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
+GrenadeWheel 1.12.2 targets **Incursion Red River 1.4.1.1** with UE4SS 4.0.0. The test environment is Linux with Steam Proton.
 
 ## Install on Windows or Linux
 
@@ -26,7 +26,7 @@ GrenadeWheel 1.12.1 targets **Incursion Red River 1.4.1.1** with UE4SS 4.0.0. Th
 
 1. Close the game and back up `settings.ini` from `Test_C/Binaries/Win64/ue4ss/Mods/GrenadeWheel/` if present.
 2. Delete the old `GrenadeWheel` mod folder and any old `GrenadeWheel_AdaptiveAmber_P.pak` in `Test_C/Content/Paks/~mods/` or directly in `Test_C/Content/Paks/`. Keep other mods and game PAKs in place.
-3. Extract one 1.12.1 ZIP into the game folder, merge `Test_C`, and restore `settings.ini` in the new `GrenadeWheel` folder.
+3. Extract one 1.12.2 ZIP into the game folder, merge `Test_C`, and restore `settings.ini` in the new `GrenadeWheel` folder.
 
 ## Using GrenadeWheel in game
 
