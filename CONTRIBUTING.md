@@ -11,7 +11,7 @@ The Lua source is under `Test_C/Binaries/Win64/ue4ss/Mods/GrenadeWheel/Scripts/`
 | `languages.lua` | Provides text for the settings menu and weapon wheel, with English as the fallback. |
 | `weapon_wheel.lua` | Adds individual and grouped grenade entries to the native wheel and manages the optional amber highlight. |
 | `trajectory_preview.lua` | Prepares the preview and first contact. |
-| `amber_pass.lua` | Displays the adaptive arc with the PAK in `Test_C/Content/Paks/~mods/`. |
+| `amber_pass.lua` | Displays the adaptive arc with the PAK in `Test_C/Content/Paks/`. |
 | `trajectory_world.lua` | Provides the fallback preview. |
 | `grenade_physics.lua` | Applies the experimental bounce and sliding settings. |
 

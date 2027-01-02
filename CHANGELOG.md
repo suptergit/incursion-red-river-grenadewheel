@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.3 — 2027-01-02
+
+- The PAK file is now directly in `Test_C/Content/Paks/` in both packages, because it did not load from the `~mods` subfolder for some players.
+- When updating, delete the old `GrenadeWheel_AdaptiveAmber_P.pak` from `Test_C/Content/Paks/~mods/`, so that only one copy remains.
+
 ## 1.12.2 — 2026-12-29
 
 - The **Bounciness** and **Sliding** sliders now use the same colour as the game's own sliders instead of green.
